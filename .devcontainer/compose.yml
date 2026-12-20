@@ -20,9 +20,9 @@ services:
       # rebuilds: GH_TOKEN=<output of `gh auth token` on the host>
       GH_TOKEN: ${GH_TOKEN:-}
       # Settings of the Django project; the mypy plugin imports them too.
-      DJANGO_SECRET_KEY: dev-only-not-a-secret
-      DJANGO_DEBUG: "1"
-      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      ENW_SECRET_KEY: dev-only-not-a-secret
+      ENW_DEBUG: "1"
+      ENW_ALLOWED_HOSTS: localhost,127.0.0.1
       # Same login as POSTGRES_* of the db service.
       DATABASE_URL: postgres://enw:enw-dev-only@db:5432/enw
 

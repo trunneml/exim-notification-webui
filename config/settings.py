@@ -18,8 +18,8 @@ import environ
 from .logconfig import build_logging
 
 env = environ.Env(
-    DJANGO_DEBUG=(bool, False),
-    DJANGO_TRUST_PROXY_SSL_HEADER=(bool, False),
+    ENW_DEBUG=(bool, False),
+    ENW_TRUST_PROXY_SSL_HEADER=(bool, False),
 )
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -28,18 +28,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-SECRET_KEY = env("DJANGO_SECRET_KEY")
+SECRET_KEY = env("ENW_SECRET_KEY")
 
-DEBUG = env("DJANGO_DEBUG")
+DEBUG = env("ENW_DEBUG")
 
-ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
+ALLOWED_HOSTS = env.list("ENW_ALLOWED_HOSTS", default=[])
 
 # Opt-in: Django believes this header from every client that connects, so only
 # a deployment where the reverse proxy is the single way in may enable it.
 SECURE_PROXY_SSL_HEADER = (
-    ("HTTP_X_FORWARDED_PROTO", "https")
-    if env("DJANGO_TRUST_PROXY_SSL_HEADER")
-    else None
+    ("HTTP_X_FORWARDED_PROTO", "https") if env("ENW_TRUST_PROXY_SSL_HEADER") else None
 )
 
 

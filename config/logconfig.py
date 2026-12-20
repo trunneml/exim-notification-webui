@@ -28,7 +28,7 @@ def build_logging(debug: bool) -> dict[str, Any]:
         },
         "root": {
             "handlers": ["console"],
-            "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO").upper(),
+            "level": os.environ.get("ENW_LOG_LEVEL", "INFO").upper(),
         },
         # Django and gunicorn attach own handlers (gunicorn also stops
         # propagation); without these entries their lines skip the root handler.
