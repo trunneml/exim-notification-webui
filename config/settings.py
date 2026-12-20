@@ -17,7 +17,10 @@ import environ
 
 from .logconfig import build_logging
 
-env = environ.Env(DJANGO_DEBUG=(bool, False))
+env = environ.Env(
+    DJANGO_DEBUG=(bool, False),
+    DJANGO_TRUST_PROXY_SSL_HEADER=(bool, False),
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -31,10 +34,13 @@ DEBUG = env("DJANGO_DEBUG")
 
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 
-# traefik ends TLS in front of nginx and sets this header. Django believes it
-# from every client that connects, so the app must be reachable only through
-# the proxy.
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Opt-in: Django believes this header from every client that connects, so only
+# a deployment where the reverse proxy is the single way in may enable it.
+SECURE_PROXY_SSL_HEADER = (
+    ("HTTP_X_FORWARDED_PROTO", "https")
+    if env("DJANGO_TRUST_PROXY_SSL_HEADER")
+    else None
+)
 
 
 # Application definition
