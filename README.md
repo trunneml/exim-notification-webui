@@ -2,25 +2,68 @@
 
 Web UI for [exim-notification-relay](https://github.com/trunneml/exim-notification-relay).
 
-## Development
+## Getting started
 
-Open the folder in VS Code and run "Dev Containers: Reopen in Container".
-The container is built from `.devcontainer/Dockerfile` and starts
-Postgres 18 next to it.
+`compose.yaml` runs the app, nginx and Postgres 18. It serves plain HTTP; for
+HTTPS see [Reverse proxy and TLS](#reverse-proxy-and-tls).
 
-Start the development server in the container:
+1. Set three variables in the shell or in a `.env` file next to `compose.yaml`:
 
-```
-python manage.py runserver 0.0.0.0:8000
-```
+   ```
+   POSTGRES_PASSWORD=choose-letters-and-digits
+   DJANGO_SECRET_KEY=<output of: python3 -c "import secrets; print(secrets.token_urlsafe(50))">
+   DJANGO_ALLOWED_HOSTS=localhost
+   ```
 
-The settings come from environment variables (see `.devcontainer/compose.yml`).
-Special characters in the password of `DATABASE_URL` must be URL-encoded
-(`p@ss` becomes `p%40ss`).
-`DJANGO_SECRET_KEY` must not start with `$`: django-environ reads such a value
-as the name of another variable.
+2. Build and start:
 
-## Production images
+   ```
+   docker compose up -d --build
+   ```
+
+3. Create the database tables and an administrator:
+
+   ```
+   docker compose exec app python manage.py migrate
+   docker compose exec app python manage.py createsuperuser
+   ```
+
+4. Open <http://localhost:8080/admin/>.
+
+## Configuration
+
+The settings come from environment variables.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | required | Django's secret key. It must not start with `$`: django-environ reads such a value as the name of another variable. |
+| `DATABASE_URL` | required | For example `postgres://user:password@host:5432/name`. Special characters in the password must be URL-encoded (`p@ss` becomes `p%40ss`). |
+| `DJANGO_ALLOWED_HOSTS` | empty | Comma-separated host names the app answers to; with the default every request gets 400. |
+| `DJANGO_DEBUG` | off | Django's `DEBUG`. Never enable it in production. |
+| `DJANGO_LOG_LEVEL` | `INFO` | Log level. Logs are logfmt lines on stdout; with `DJANGO_DEBUG` they are plain text. |
+| `WEB_CONCURRENCY` | 1 | Number of gunicorn workers. `compose.yaml` sets 3. |
+| `DJANGO_TRUST_PROXY_SSL_HEADER` | off | Trust `X-Forwarded-Proto`; see [Reverse proxy and TLS](#reverse-proxy-and-tls). |
+| `POSTGRES_PASSWORD` | required | Only `compose.yaml`: the password of the database service. The compose file builds `DATABASE_URL` from it, so it must not need URL-encoding. |
+
+## Reverse proxy and TLS
+
+The images do not end TLS. For HTTPS put a reverse proxy in front of the nginx
+image (for example Caddy, traefik, nginx or a cloud load balancer). The proxy
+must
+
+- end TLS,
+- send `X-Forwarded-Proto: https` and replace any value the client sent,
+- be the only way to reach the nginx image: publish neither port 8080 nor
+  port 8000 to other hosts (remove `ports` from `compose.yaml`).
+
+Then set `DJANGO_TRUST_PROXY_SSL_HEADER=1` (Django setting
+[`SECURE_PROXY_SSL_HEADER`](https://docs.djangoproject.com/en/stable/ref/settings/#secure-proxy-ssl-header)).
+Without it the login on `/admin/` fails with 403 ("Origin checking failed").
+
+Warning: Django believes this header from every client that connects. Enable it
+only when the proxy is the single way in.
+
+## Images
 
 Two images come from the `Dockerfile`:
 
@@ -29,27 +72,19 @@ docker build -t exim-notification-webui .                       # app: gunicorn 
 docker build --target nginx -t exim-notification-webui-nginx .  # nginx on port 8080: /static/, proxy to the app
 ```
 
-`compose.yaml` is an example that runs both images with Postgres 18:
+- nginx proxies to the host name `app`: name the app service `app`.
+- nginx resolves that name once, at start. `compose.yaml` therefore restarts nginx
+  whenever the app service is recreated (`depends_on` with `restart: true`).
+- `collectstatic` runs while the nginx image is built, not when a container starts.
+
+## Development
+
+Open the folder in VS Code and run "Dev Containers: Reopen in Container".
+The container is built from `.devcontainer/Dockerfile` and starts Postgres 18
+next to it. The settings come from `.devcontainer/compose.yml`.
+
+Start the development server in the container:
 
 ```
-POSTGRES_PASSWORD=… DJANGO_SECRET_KEY=… DJANGO_ALLOWED_HOSTS=… docker compose up -d --build
+python manage.py runserver 0.0.0.0:8000
 ```
-
-The variables can also stand in `.env` (git-ignored). The example publishes
-nginx on port 8080; behind traefik, remove `ports` and route to the nginx
-service instead.
-
-`collectstatic` runs while the nginx image is built, not when a container starts.
-
-Behind traefik, Django treats a request as HTTPS when `X-Forwarded-Proto` is
-`https` (`SECURE_PROXY_SSL_HEADER`). The `/admin/` login needs this: without it
-the CSRF origin check fails with 403. Django believes that header from every
-client that connects, so only traefik may reach the nginx service; do not
-publish the nginx or app ports to other hosts. The example `compose.yaml`
-publishes 8080 for testing only.
-
-Optional variables of the app image:
-
-- `DJANGO_LOG_LEVEL`: log level, default `INFO`. Logs are logfmt on stdout; with
-  `DJANGO_DEBUG` they are plain text.
-- `WEB_CONCURRENCY`: number of gunicorn workers, default 1.

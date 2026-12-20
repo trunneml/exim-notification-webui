@@ -37,7 +37,7 @@ def build_logging(debug: bool) -> dict[str, Any]:
             "django": {"handlers": [], "propagate": True, "level": "NOTSET"},
             "gunicorn.error": {"handlers": [], "propagate": True},
             # gunicorn logs every request once logconfig_dict is set; nginx and
-            # traefik already log requests.
+            # a reverse proxy already log requests.
             "gunicorn.access": {"handlers": [], "propagate": True, "level": "WARNING"},
             # A bad Host header (bots) is a 400, not an error worth a traceback.
             "django.security.DisallowedHost": {"level": "CRITICAL"},
