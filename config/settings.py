@@ -31,6 +31,11 @@ DEBUG = env("DJANGO_DEBUG")
 
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 
+# traefik ends TLS in front of nginx and sets this header. Django believes it
+# from every client that connects, so the app must be reachable only through
+# the proxy.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 
 # Application definition
 
