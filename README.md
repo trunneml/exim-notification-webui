@@ -38,3 +38,9 @@ nginx on port 8080; behind traefik, remove `ports` and route to the nginx
 service instead.
 
 `collectstatic` runs while the nginx image is built, not when a container starts.
+
+Optional variables of the app image:
+
+- `DJANGO_LOG_LEVEL`: log level, default `INFO`. Logs are logfmt on stdout; with
+  `DJANGO_DEBUG` they are plain text.
+- `WEB_CONCURRENCY`: number of gunicorn workers, default 1.
