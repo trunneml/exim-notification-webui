@@ -3,7 +3,7 @@
 !.python-version
 !pyproject.toml
 !uv.lock
-!README.md
-!src
+!manage.py
+!config
 **/__pycache__
 **/.DS_Store
