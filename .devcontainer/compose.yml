@@ -1,0 +1,29 @@
+# Fixed name: the default is the folder name "devcontainer", shared by every
+# repo with this layout, including its postgres-data volume.
+name: exim-notification-webui
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: dev
+    command: sleep infinity
+    working_dir: /workspaces/exim-notification-webui
+    volumes:
+      - ..:/workspaces/exim-notification-webui
+    environment:
+      UV_PROJECT_ENVIRONMENT: /app/.venv
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: enw
+      POSTGRES_USER: enw
+      POSTGRES_PASSWORD: enw-dev-only
+    volumes:
+      # Postgres 18 images keep the data in /var/lib/postgresql/<major>/docker.
+      - postgres-data:/var/lib/postgresql
+
+volumes:
+  postgres-data:

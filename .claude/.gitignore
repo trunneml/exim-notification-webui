@@ -1,0 +1,8 @@
+# Everything in .claude is local, except the shared setup below.
+*
+!.gitignore
+!settings.json
+!agents/
+!agents/**
+!skills/
+!skills/**
