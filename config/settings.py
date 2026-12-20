@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import logging
 from pathlib import Path
 
 import environ
@@ -126,3 +127,5 @@ MAILERS = {
 }
 
 LOGGING = build_logging(debug=DEBUG)
+# Python's warnings would print as plain text on stderr, outside the log format.
+logging.captureWarnings(True)
