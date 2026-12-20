@@ -18,6 +18,17 @@ WORKDIR /app
 COPY manage.py ./
 COPY config ./config
 
+# collectstatic imports the settings, which need these two variables; it does
+# not use the database.
+FROM django AS static
+RUN DJANGO_SECRET_KEY=build DATABASE_URL=sqlite://:memory: \
+    python manage.py collectstatic --noinput
+
+# Build with --target nginx. Serves /static/ and proxies the rest to the app.
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine AS nginx
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=static /app/staticfiles /usr/share/nginx/html/static
+
 # Must stay the last stage: a build without --target builds this image.
 FROM django AS gunicorn
 USER nobody
