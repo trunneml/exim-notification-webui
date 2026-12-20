@@ -27,11 +27,14 @@ docker build -t exim-notification-webui .                       # app: gunicorn 
 docker build --target nginx -t exim-notification-webui-nginx .  # nginx on port 8080: /static/, proxy to the app
 ```
 
-The prod compose needs:
+`compose.yaml` is an example that runs both images with Postgres 18:
 
-- a service named `app` from the app image (nginx proxies to `app:8000`);
-- a service from the nginx image with `depends_on: app`, because nginx does not
-  start while the name `app` does not resolve;
-- traefik routing to the nginx service.
+```
+POSTGRES_PASSWORD=… DJANGO_SECRET_KEY=… DJANGO_ALLOWED_HOSTS=… docker compose up -d --build
+```
+
+The variables can also stand in `.env` (git-ignored). The example publishes
+nginx on port 8080; behind traefik, remove `ports` and route to the nginx
+service instead.
 
 `collectstatic` runs while the nginx image is built, not when a container starts.
