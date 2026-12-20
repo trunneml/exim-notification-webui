@@ -1,0 +1,70 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+  "python.terminal.activateEnvInCurrentTerminal": true,
+  "python.linting.mypyArgs": [],
+  // Turn off Pylance's type checker (keeps autocomplete/hover alive)
+  "python.analysis.typeCheckingMode": "off",
+  // Use the installed Mypy binary and your pyproject.toml
+  "mypy-type-checker.importStrategy": "fromEnvironment",
+  "mypy-type-checker.args": [
+    "--config-file=${workspaceFolder}/pyproject.toml"
+  ],
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      // Fix all auto-fixable lint errors on save
+      "source.fixAll.ruff": "explicit",
+      // Sort imports via Ruff on save
+      "source.organizeImports.ruff": "explicit"
+    }
+  },
+  "python.testing.unittestArgs": [
+    "-v",
+    "-s",
+    "./tests",
+    "-t",
+    "."
+  ],
+  "python.testing.pytestEnabled": false,
+  "python.testing.unittestEnabled": true,
+  "python.analysis.autoImportCompletions": true,
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.organizeImports": "always"
+  },
+  "files.associations": {
+    "**/templates/**/*.html": "django-html",
+    "**/*.html": "html"
+  },
+  "djlint.enableLinting": false,
+  "[django-html]": {
+    "djlint.enableLinting": true
+  },
+  "editor.tokenColorCustomizations": {
+    "[Default Light Modern]": {
+      "textMateRules": [
+        {
+          "scope": "string.quoted.docstring",
+          "settings": {
+            "foreground": "#86631a",
+            "fontStyle": "italic"
+          }
+        },
+        {
+          "scope": "variable.parameter.function-call.python",
+          "settings": {
+            "foreground": "#8053c5",
+            "fontStyle": "italic"
+          }
+        },
+      ]
+    }
+  },
+  "python-envs.defaultEnvManager": "ms-python.python:venv",
+  "python-envs.workspaceSearchPaths": [
+    ".venv",
+    "*/.venv"
+  ]
+}
