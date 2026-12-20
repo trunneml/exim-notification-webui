@@ -3,8 +3,10 @@ from typing import Any
 
 LOGFMT_FORMATTER: dict[str, Any] = {
     "()": "logfmter.Logfmter",
-    "keys": ["ts", "at", "logger"],
-    "mapping": {"ts": "asctime", "at": "levelname", "logger": "name"},
+    "keys": ["ts", "level", "logger"],
+    "mapping": {"ts": "asctime", "level": "levelname", "logger": "name"},
+    # ISO 8601 with time zone; the default has none and a comma before the milliseconds.
+    "datefmt": "%Y-%m-%dT%H:%M:%S%z",
 }
 TEXT_FORMATTER: dict[str, Any] = {
     "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
