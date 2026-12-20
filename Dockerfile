@@ -33,5 +33,4 @@ COPY --from=static /app/staticfiles /usr/share/nginx/html/static
 FROM django AS gunicorn
 USER nobody
 EXPOSE 8000
-# gunicorn writes its control socket into the home directory, and nobody has none.
-CMD ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8000", "config.wsgi:application"]
+CMD ["gunicorn", "--config", "config/gunicorn.conf.py", "config.wsgi:application"]
