@@ -17,6 +17,8 @@ python manage.py runserver 0.0.0.0:8000
 The settings come from environment variables (see `.devcontainer/compose.yml`).
 Special characters in the password of `DATABASE_URL` must be URL-encoded
 (`p@ss` becomes `p%40ss`).
+`DJANGO_SECRET_KEY` must not start with `$`: django-environ reads such a value
+as the name of another variable.
 
 ## Production images
 
