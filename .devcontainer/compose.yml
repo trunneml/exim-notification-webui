@@ -6,8 +6,7 @@ services:
   app:
     build:
       context: ..
-      dockerfile: Dockerfile
-      target: dev
+      dockerfile: .devcontainer/Dockerfile
     command: sleep infinity
     working_dir: /workspaces/exim-notification-webui
     volumes:
