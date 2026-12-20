@@ -17,6 +17,10 @@ ENV PATH="/app/.venv/bin:$PATH"
 WORKDIR /app
 COPY manage.py ./
 COPY config ./config
+# Compile all project packages now (apps too, once they are copied): nobody
+# cannot write __pycache__ at runtime. The venv is compiled by uv; manage.py
+# runs as a script and never uses a .pyc.
+RUN python -m compileall -q -x '(\.venv|manage\.py)' .
 
 # collectstatic imports the settings, which need these two variables; it does
 # not use the database.
