@@ -1,0 +1,41 @@
+name: exim-notification-webui-example
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: enw
+      POSTGRES_USER: enw
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD (letters and digits)}
+    volumes:
+      # Postgres 18 images keep the data in /var/lib/postgresql/<major>/docker.
+      - postgres-data:/var/lib/postgresql
+
+  # The service name `app` is the host name in nginx.conf.
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?set DJANGO_ALLOWED_HOSTS}
+      DATABASE_URL: postgres://enw:${POSTGRES_PASSWORD}@db:5432/enw
+
+  nginx:
+    build:
+      context: .
+      target: nginx
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_started
+        # nginx resolves `app` once, at start; a recreated app may get a new IP.
+        # Works for `up -d` and `restart`, not when `up` names only `app`.
+        restart: true
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres-data:
