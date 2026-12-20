@@ -31,4 +31,10 @@ RUN uv sync --locked
 FROM python:3.15-slim
 COPY --from=deps /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
+WORKDIR /app
+COPY manage.py ./
+COPY config ./config
 USER nobody
+EXPOSE 8000
+# gunicorn writes its control socket into the home directory, and nobody has none.
+CMD ["gunicorn", "--no-control-socket", "--bind", "0.0.0.0:8000", "config.wsgi:application"]
