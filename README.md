@@ -41,6 +41,13 @@ service instead.
 
 `collectstatic` runs while the nginx image is built, not when a container starts.
 
+Behind traefik, Django treats a request as HTTPS when `X-Forwarded-Proto` is
+`https` (`SECURE_PROXY_SSL_HEADER`). The `/admin/` login needs this: without it
+the CSRF origin check fails with 403. Django believes that header from every
+client that connects, so only traefik may reach the nginx service; do not
+publish the nginx or app ports to other hosts. The example `compose.yaml`
+publishes 8080 for testing only.
+
 Optional variables of the app image:
 
 - `DJANGO_LOG_LEVEL`: log level, default `INFO`. Logs are logfmt on stdout; with
