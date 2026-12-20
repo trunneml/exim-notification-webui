@@ -14,6 +14,8 @@ from pathlib import Path
 
 import environ
 
+from .logconfig import build_logging
+
 env = environ.Env(DJANGO_DEBUG=(bool, False))
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -122,3 +124,5 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+LOGGING = build_logging(debug=DEBUG)
