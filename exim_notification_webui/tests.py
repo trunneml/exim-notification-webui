@@ -1,8 +1,16 @@
 import bcrypt
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.http.response import HttpResponseBase
 from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 
+from exim_notification_webui.admin import NotifyClientAdminForm
 from exim_notification_webui.models import NotifyAccount, NotifyClient
+from exim_notification_webui.settings import (
+    CLIENT_PASSWORD_ALPHABET,
+    CLIENT_USERNAME_ALPHABET,
+)
 
 
 class NotifyClientCleanTests(SimpleTestCase):
@@ -70,3 +78,106 @@ class NotifyClientSaveTests(TestCase):
         notify_client.save()
 
         self.assertEqual(notify_client.password_hash, stored_hash)
+
+
+class NotifyClientAdminFormGenerateTests(SimpleTestCase):
+    def test_password_has_32_letters_and_digits(self) -> None:
+        password = NotifyClientAdminForm.generate_password()
+
+        self.assertEqual(len(password), 32)
+        self.assertTrue(set(password) <= set(CLIENT_PASSWORD_ALPHABET))
+
+    def test_password_differs_each_time(self) -> None:
+        self.assertNotEqual(
+            NotifyClientAdminForm.generate_password(),
+            NotifyClientAdminForm.generate_password(),
+        )
+
+    def test_username_has_3_groups_of_4_unambiguous_characters(self) -> None:
+        groups = NotifyClientAdminForm.generate_username().split("-")
+
+        self.assertEqual([len(group) for group in groups], [4, 4, 4])
+        self.assertTrue(set("".join(groups)) <= set(CLIENT_USERNAME_ALPHABET))
+
+
+class NotifyClientAdminTests(TestCase):
+    def setUp(self) -> None:
+        admin_user = User.objects.create_superuser("admin", password="unused")
+        self.client.force_login(admin_user)
+        self.account = NotifyAccount.objects.create(name="Home")
+
+    def post_notify_client(
+        self, url: str, password: str, username: str = "printer"
+    ) -> HttpResponseBase:
+        data = {
+            "account": self.account.pk,
+            "name": "Printer",
+            "username": username,
+            "destination": "me@example.org",
+            "enabled": "on",
+            "password": password,
+        }
+        return self.client.post(url, data, follow=True)
+
+    def test_add_hashes_password_and_shows_it_once(self) -> None:
+        response = self.post_notify_client(self.add_url(), "s3cret")
+
+        notify_client = NotifyClient.objects.get()
+        self.assertTrue(bcrypt.checkpw(b"s3cret", notify_client.password_hash.encode()))
+        self.assertContains(response, "username printer, password s3cret")
+
+    def test_add_form_suggests_username_and_password(self) -> None:
+        response = self.client.get(self.add_url())
+
+        form = response.context["adminform"].form
+        self.assertEqual(len(form["username"].value()), 14)
+        self.assertEqual(len(form["password"].value()), 32)
+
+    def test_change_with_empty_password_keeps_hash(self) -> None:
+        notify_client = self.create_notify_client("old")
+
+        response = self.post_notify_client(self.change_url(notify_client), "")
+
+        notify_client.refresh_from_db()
+        self.assertTrue(bcrypt.checkpw(b"old", notify_client.password_hash.encode()))
+        self.assertNotContains(response, "is not shown again")
+
+    def test_change_with_password_replaces_hash(self) -> None:
+        notify_client = self.create_notify_client("old")
+
+        self.post_notify_client(self.change_url(notify_client), "new")
+
+        notify_client.refresh_from_db()
+        self.assertTrue(bcrypt.checkpw(b"new", notify_client.password_hash.encode()))
+
+    def test_rejects_password_longer_than_72_bytes(self) -> None:
+        response = self.post_notify_client(self.add_url(), "x" * 73)
+
+        self.assertFalse(NotifyClient.objects.exists())
+        self.assertContains(response, "At most 72 bytes")
+
+    def test_rejects_upper_case_username(self) -> None:
+        response = self.post_notify_client(self.add_url(), "s3cret", "Printer")
+
+        self.assertFalse(NotifyClient.objects.exists())
+        self.assertContains(response, "Only lower-case letters")
+
+    def create_notify_client(self, password: str) -> NotifyClient:
+        notify_client = NotifyClient(
+            account=self.account,
+            name="Printer",
+            username="printer",
+            destination="me@example.org",
+        )
+        notify_client.password = password
+        notify_client.save()
+        return notify_client
+
+    def add_url(self) -> str:
+        return reverse("admin:exim_notification_webui_notifyclient_add")
+
+    def change_url(self, notify_client: NotifyClient) -> str:
+        return reverse(
+            "admin:exim_notification_webui_notifyclient_change",
+            args=[notify_client.pk],
+        )
