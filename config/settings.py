@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import logging
+import os
 from pathlib import Path
 
 import environ
@@ -50,7 +51,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "exim_notification_webui",
 ]
+
+# The app holds the defaults; set only what the environment overrides.
+if "ENW_CLIENT_PASSWORD_LENGTH" in os.environ:
+    CLIENT_PASSWORD_LENGTH = env.int("ENW_CLIENT_PASSWORD_LENGTH")
+if "ENW_CLIENT_PASSWORD_BCRYPT_COST" in os.environ:
+    CLIENT_PASSWORD_BCRYPT_COST = env.int("ENW_CLIENT_PASSWORD_BCRYPT_COST")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

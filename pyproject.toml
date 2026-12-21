@@ -5,6 +5,7 @@ description = "Web UI for exim-notification-relay"
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
+    "bcrypt>=5.1.0",
     "django>=6.1,<6.2",
     "django-environ>=0.14.0",
     "gunicorn>=27.0.1",
@@ -29,10 +30,12 @@ extend-select = ["FIX002"]
 [tool.ruff.lint.per-file-ignores]
 # gunicorn's conventional file name has a dot.
 "config/gunicorn.conf.py" = ["N999"]
+# Django generates the migrations with plain list class attributes.
+"*/migrations/*.py" = ["RUF012"]
 
 [tool.mypy]
 plugins = ["mypy_django_plugin.main"]
-files = ["manage.py", "config"]
+files = ["manage.py", "config", "exim_notification_webui"]
 
 [[tool.mypy.overrides]]
 module = "environ"
