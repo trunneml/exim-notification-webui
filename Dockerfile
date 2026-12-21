@@ -1,7 +1,10 @@
 # Keep the Python tag, the uv version and UV_PYTHON_DOWNLOADS equal to
 # .devcontainer/Dockerfile: dev and prod must run the same Python and uv.
+# CI reads the uv version from this line.
+FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
+
 FROM python:3.15-slim AS venv
-RUN pip install --no-cache-dir uv==0.13.7
+COPY --from=uv /uv /uvx /bin/
 # Use the image's Python: a different .python-version breaks the build
 # instead of downloading another Python. Compile now, because the user
 # nobody cannot write __pycache__ at runtime.
