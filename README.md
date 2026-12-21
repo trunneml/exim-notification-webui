@@ -25,12 +25,13 @@ Later steps, in this order:
 `compose.yaml` runs the app, nginx and Postgres 18. It serves plain HTTP; for
 HTTPS see [Reverse proxy and TLS](#reverse-proxy-and-tls).
 
-1. Set three variables in the shell or in a `.env` file next to `compose.yaml`:
+1. Set four variables in the shell or in a `.env` file next to `compose.yaml`:
 
    ```
    POSTGRES_PASSWORD=choose-letters-and-digits
    ENW_SECRET_KEY=<output of: python3 -c "import secrets; print(secrets.token_urlsafe(50))">
    ENW_ALLOWED_HOSTS=localhost
+   RELAY_DB_PASSWORD=<password of the relay role>
    ```
 
 2. Build and start:
@@ -64,6 +65,26 @@ The settings come from environment variables.
 | `ENW_CLIENT_PASSWORD_BCRYPT_COST` | 12 | bcrypt cost of the client password hash, 4 to 31. Keep it equal to the cost of the relay's dummy hash. |
 | `ENW_TRUST_PROXY_SSL_HEADER` | off | Trust `X-Forwarded-Proto`; see [Reverse proxy and TLS](#reverse-proxy-and-tls). |
 | `POSTGRES_PASSWORD` | required | Only `compose.yaml`: the password of the database service. The compose file builds `DATABASE_URL` from it, so it must not need URL-encoding. |
+| `RELAY_DB_PASSWORD` | required | Only `compose.yaml`: the password of the relay role, see [Relay role](#relay-role). |
+
+## Relay role
+
+exim-notification-relay reads the enabled clients from the view
+`relay_clients` (columns `username`, `password_hash`, `destination`) in the
+schema `relay`. It logs in as the role `enw_relay`, which can read only the
+views in that schema, not the tables of the app. The role's search path is
+`relay`, so the relay's query names the view without a schema.
+The view exists only on PostgreSQL; with SQLite (local development) the
+migration leaves it out.
+
+In `compose.yaml` the script [`initdb.d/00-relay-role.sql`](initdb.d/00-relay-role.sql)
+creates the role on the first start of the database, that is with an empty
+volume. For an existing database, or in another deployment, run its SQL once
+as the database owner. To change the password later:
+
+```
+docker compose exec db psql -U enw -c "ALTER ROLE enw_relay PASSWORD 'new-password'"
+```
 
 ## Reverse proxy and TLS
 
