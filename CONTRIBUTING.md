@@ -19,6 +19,8 @@ python manage.py test
 
 ## Design principles
 
+The architecture and its invariants are in `docs/architecture.md`. A change that alters an invariant updates that file in the same commit.
+
 - Clean code with a clear, easy-to-understand architecture. Pythonic, but not dogmatic.
 - KISS: keep it small, simple and stupid. No overengineering, but the structure must match the problem.
 - Follow Martin Fowler's *Refactoring*: use his smell and refactoring names when discussing code.
