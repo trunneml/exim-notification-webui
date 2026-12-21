@@ -1,6 +1,6 @@
 # Keep the Python tag, the uv version and UV_PYTHON_DOWNLOADS equal to the
 # root Dockerfile: dev and prod must run the same Python and uv.
-FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 FROM python:3.15-slim
 COPY --from=uv /uv /uvx /bin/
