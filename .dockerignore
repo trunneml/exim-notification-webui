@@ -5,6 +5,7 @@
 !uv.lock
 !manage.py
 !config
+!exim_notification_webui
 !nginx.conf
 **/__pycache__
 **/.DS_Store
