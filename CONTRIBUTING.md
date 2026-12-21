@@ -17,6 +17,8 @@ python manage.py makemigrations --check --dry-run
 python manage.py test
 ```
 
+CI (`.github/workflows/ci.yml`) runs these checks on every push to `main` and every pull request, with the tests against PostgreSQL and SQLite.
+
 ## Design principles
 
 The architecture and its invariants are in `docs/architecture.md`. A change that alters an invariant updates that file in the same commit.
