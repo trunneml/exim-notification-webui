@@ -2,6 +2,24 @@
 
 Web UI for [exim-notification-relay](https://github.com/trunneml/exim-notification-relay).
 
+## Vision
+
+Users create SMTP logins (clients) for their devices themselves. Each client
+gets a random UUID username and password, and every mail it sends goes to its
+destination address. exim-notification-relay reads the enabled clients from
+the relay view in PostgreSQL.
+
+Later steps, in this order:
+
+1. Users manage only their own notify accounts and clients
+   (per-object permissions, for example django-guardian).
+2. Login with a connected GitHub account (django-allauth).
+3. An admin invites a user by GitHub account name, without a password.
+   There is no self registration.
+4. Users log in only with GitHub and/or a passkey.
+5. A separate UI instead of the Django admin.
+6. A maximum number of clients per notify account.
+
 ## Getting started
 
 `compose.yaml` runs the app, nginx and Postgres 18. It serves plain HTTP; for
