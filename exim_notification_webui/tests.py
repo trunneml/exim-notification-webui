@@ -1,6 +1,9 @@
+from unittest import skipUnless
+
 import bcrypt
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.http.response import HttpResponseBase
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
@@ -181,3 +184,24 @@ class NotifyClientAdminTests(TestCase):
             "admin:exim_notification_webui_notifyclient_change",
             args=[notify_client.pk],
         )
+
+
+@skipUnless(connection.vendor == "postgresql", "the relay view is PostgreSQL only")
+class RelayViewTests(TestCase):
+    def test_lists_only_enabled_clients(self) -> None:
+        account = NotifyAccount.objects.create(name="Home")
+        NotifyClient.objects.create(
+            account=account, username="on", destination="on@example.org"
+        )
+        NotifyClient.objects.create(
+            account=account,
+            username="off",
+            destination="off@example.org",
+            enabled=False,
+        )
+
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT username, destination FROM relay.relay_clients")
+            rows = cursor.fetchall()
+
+        self.assertEqual(rows, [("on", "on@example.org")])
