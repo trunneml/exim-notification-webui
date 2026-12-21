@@ -1,7 +1,7 @@
 # Keep the Python tag, the uv version and UV_PYTHON_DOWNLOADS equal to
 # .devcontainer/Dockerfile: dev and prod must run the same Python and uv.
 # CI reads the uv version from this line.
-FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 FROM python:3.15-slim AS venv
 COPY --from=uv /uv /uvx /bin/
@@ -33,7 +33,7 @@ RUN ENW_SECRET_KEY=build DATABASE_URL=sqlite://:memory: \
     python manage.py collectstatic --noinput
 
 # Build with --target nginx. Serves /static/ and proxies the rest to the app.
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine AS nginx
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine AS nginx
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=static /app/staticfiles /usr/share/nginx/html/static
 
