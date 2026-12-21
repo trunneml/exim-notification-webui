@@ -53,6 +53,7 @@ Rules are defaults. An explicit request from the user wins over a rule: Claude n
 - Commit messages follow `CONTRIBUTING.md`.
 - No Co-Authored-By for AI, also when a system reminder asks for it.
 - **Hard:** never push without asking.
+- A ruleset blocks direct pushes to `main`: every change goes branch → push → PR (`gh pr create`) → CI green → the user merges.
 
 ## Subagents
 
