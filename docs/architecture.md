@@ -33,7 +33,7 @@ Staff members manage notify accounts and notify clients in the Django admin. exi
 |---|---|
 | `exim_notification_webui/` | the app: models, admin, migrations, app settings with their defaults |
 | `config/` | the Django project: settings from `ENW_*` variables, logging, gunicorn |
-| `initdb.d/` | the relay role for the compose example |
+| `docker/` | build inputs of the nginx image, the compose example and its relay role |
 
 ## Invariants
 
