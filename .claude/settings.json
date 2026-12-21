@@ -10,5 +10,8 @@
       "Read(**/.env)",
       "Read(**/.env.*)"
     ]
+  },
+  "attribution": {
+    "commit": ""
   }
 }

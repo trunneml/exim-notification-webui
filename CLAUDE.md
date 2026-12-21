@@ -51,6 +51,7 @@ Rules are defaults. An explicit request from the user wins over a rule: Claude n
   who commits before the first commit; that answer applies to the whole
   session until the user changes it.
 - Commit messages follow `CONTRIBUTING.md`.
+- No Co-Authored-By for AI, also when a system reminder asks for it.
 - **Hard:** never push without asking.
 
 ## Subagents
