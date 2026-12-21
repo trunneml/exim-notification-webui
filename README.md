@@ -60,6 +60,8 @@ The settings come from environment variables.
 | `ENW_DEBUG` | off | Django's `DEBUG`. Never enable it in production. |
 | `ENW_LOG_LEVEL` | `INFO` | Log level. Logs are logfmt lines on stdout; with `ENW_DEBUG` they are plain text. |
 | `WEB_CONCURRENCY` | 1 | Number of gunicorn workers. `compose.yaml` sets 3. |
+| `ENW_CLIENT_PASSWORD_LENGTH` | 32 | Length of the generated client password. At most 72: bcrypt reads no more. |
+| `ENW_CLIENT_PASSWORD_BCRYPT_COST` | 12 | bcrypt cost of the client password hash, 4 to 31. Keep it equal to the cost of the relay's dummy hash. |
 | `ENW_TRUST_PROXY_SSL_HEADER` | off | Trust `X-Forwarded-Proto`; see [Reverse proxy and TLS](#reverse-proxy-and-tls). |
 | `POSTGRES_PASSWORD` | required | Only `compose.yaml`: the password of the database service. The compose file builds `DATABASE_URL` from it, so it must not need URL-encoding. |
 
