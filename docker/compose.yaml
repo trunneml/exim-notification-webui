@@ -16,7 +16,7 @@ services:
 
   # The service name `app` is the host name in nginx.conf.
   app:
-    build: .
+    build: ..
     restart: unless-stopped
     depends_on:
       - db
@@ -30,7 +30,7 @@ services:
 
   nginx:
     build:
-      context: .
+      context: ..
       target: nginx
     restart: unless-stopped
     depends_on:

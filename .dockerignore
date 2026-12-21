@@ -6,6 +6,6 @@
 !manage.py
 !config
 !exim_notification_webui
-!nginx.conf
+!docker/nginx.conf
 **/__pycache__
 **/.DS_Store
