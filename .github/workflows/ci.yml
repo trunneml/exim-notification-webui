@@ -40,9 +40,12 @@ jobs:
       matrix:
         # PostgreSQL is the production database and the only one with the
         # relay view; SQLite is the database for local development.
-        database:
-          - postgres://enw:enw-ci-only@localhost:5432/enw
-          - sqlite:///ci.sqlite3
+        database: [postgres, sqlite]
+        include:
+          - database: postgres
+            url: postgres://enw:enw-ci-only@localhost:5432/enw
+          - database: sqlite
+            url: sqlite:///ci.sqlite3
     services:
       db:
         image: postgres:18
@@ -58,7 +61,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: ${{ matrix.database }}
+      DATABASE_URL: ${{ matrix.url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,6 +78,7 @@ jobs:
   # Builds both images of the Dockerfile on every run; pushes them to
   # ghcr.io only from main, after the checks passed.
   image:
+    name: image (${{ matrix.target }})
     needs: [lint, test]
     runs-on: ubuntu-latest
     permissions:
