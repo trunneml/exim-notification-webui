@@ -8,9 +8,11 @@ services:
       POSTGRES_DB: enw
       POSTGRES_USER: enw
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD (letters and digits)}
+      RELAY_DB_PASSWORD: ${RELAY_DB_PASSWORD:?set RELAY_DB_PASSWORD}
     volumes:
       # Postgres 18 images keep the data in /var/lib/postgresql/<major>/docker.
       - postgres-data:/var/lib/postgresql
+      - ./initdb.d/00-relay-role.sql:/docker-entrypoint-initdb.d/00-relay-role.sql:ro
 
   # The service name `app` is the host name in nginx.conf.
   app:
