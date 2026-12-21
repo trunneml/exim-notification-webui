@@ -129,3 +129,7 @@ Start the development server in the container:
 ```
 python manage.py runserver 0.0.0.0:8000
 ```
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).
