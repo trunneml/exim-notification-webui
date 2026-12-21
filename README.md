@@ -22,8 +22,9 @@ Later steps, in this order:
 
 ## Getting started
 
-`compose.yaml` runs the app, nginx and Postgres 18. It serves plain HTTP; for
-HTTPS see [Reverse proxy and TLS](#reverse-proxy-and-tls).
+[`docker/compose.yaml`](docker/compose.yaml) runs the app, nginx and Postgres 18.
+It serves plain HTTP; for HTTPS see [Reverse proxy and TLS](#reverse-proxy-and-tls).
+Run all `docker compose` commands in the folder `docker/`.
 
 1. Set four variables in the shell or in a `.env` file next to `compose.yaml`:
 
@@ -77,7 +78,7 @@ views in that schema, not the tables of the app. The role's search path is
 The view exists only on PostgreSQL; with SQLite (local development) the
 migration leaves it out.
 
-In `compose.yaml` the script [`initdb.d/00-relay-role.sql`](initdb.d/00-relay-role.sql)
+In `compose.yaml` the script [`docker/initdb.d/00-relay-role.sql`](docker/initdb.d/00-relay-role.sql)
 creates the role on the first start of the database, that is with an empty
 volume. For an existing database, or in another deployment, run its SQL once
 as the database owner. To change the password later:
