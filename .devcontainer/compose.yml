@@ -13,6 +13,8 @@ services:
       - ..:/workspaces/exim-notification-webui
       # Hides the host's .venv (other OS) and keeps the image's venv in the repo folder.
       - venv:/workspaces/exim-notification-webui/.venv
+      # Hides the host's node_modules (other OS).
+      - node-modules:/workspaces/exim-notification-webui/node_modules
     environment:
       # Inside the repo mount, so it survives container rebuilds; git ignores it.
       CLAUDE_CONFIG_DIR: /workspaces/exim-notification-webui/.claude/home
@@ -39,3 +41,4 @@ services:
 volumes:
   postgres-data:
   venv:
+  node-modules:
