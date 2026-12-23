@@ -14,7 +14,10 @@ ENV UV_PYTHON_DOWNLOADS=never
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
        git postgresql-client gh openssh-client chromium \
+       curl fd-find file jq less patch sqlite3 tree unzip xz-utils \
     && rm -rf /var/lib/apt/lists/*
+# Debian names the command fdfind, because another package has an fd.
+RUN ln -s /usr/bin/fdfind /usr/local/bin/fd
 COPY --from=node /usr/local/bin/node /usr/local/bin/
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
