@@ -1,24 +1,55 @@
 # exim-notification-webui
 
-Web UI for [exim-notification-relay](https://github.com/trunneml/exim-notification-relay).
+Web UI for [exim-notification-relay](https://github.com/trunneml/exim-notification-relay),
+an SMTP relay for notification mails from servers, routers and web apps: every
+mail of a client goes to one configured mailbox, whatever recipient the client
+sets. Clients need no real mailbox, a leaked client password reaches only one
+admin mailbox, and only the relay holds the credentials of your mail provider.
+The relay can read its SMTP logins and client information from multiple
+sources. With this web UI they live in PostgreSQL, and users create new SMTP
+clients on demand.
 
-## Vision
+Users configure the notify SMTP clients. The relay checks each SMTP client
+login against a database view and sends every mail of a notify client to its
+defined destination. For more information see:
+[exim-notification-relay](https://github.com/trunneml/exim-notification-relay)
 
-Users create SMTP logins (clients) for their devices themselves. Each client
-gets a random UUID username and password, and every mail it sends goes to its
-destination address. exim-notification-relay reads the enabled clients from
-the relay view in PostgreSQL.
+## Overview
 
-Later steps, in this order:
+```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 300
+---
+flowchart TB
+    smtpClient([SMTP client]) -->|SMTP AUTH| relay[relay]
+    user([User]) -->|browser| webui[webui]
+    relay -->|<small><i>role enw_relay</i></small><br/><b>readonly</b>| view
+    webui --->|<small><i>role enw</i></small><br/>read / write| public
 
-1. Users manage only their own notify accounts and clients
-   (per-object permissions, for example django-guardian).
-2. Login with a connected GitHub account (django-allauth).
-3. An admin invites a user by GitHub account name, without a password.
-   There is no self registration.
-4. Users log in only with GitHub and/or a passkey.
-5. A separate UI instead of the Django admin.
-6. A maximum number of clients per notify account.
+    subgraph db[PostgreSQL]
+        view[(<small><i>schema relay</i></small><br/>view relay_clients)]
+        public[(<small><i>schema public</i></small><br/>app tables)]
+        view -.->|read| public
+    end
+
+    classDef webuiProject fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef relayProject fill:#ffedd5,stroke:#ea580c,color:#7c2d12
+    class webui webuiProject
+    class relay relayProject
+```
+
+- 🟦 webui: [exim-notification-webui](https://github.com/trunneml/exim-notification-webui), this repository
+- 🟧 relay: [exim-notification-relay](https://github.com/trunneml/exim-notification-relay)
+
+The relay reads the enabled notify clients from the view `relay_clients`
+(columns `username`, `password_hash`, `destination`) in the schema `relay`.
+It logs in as the role `enw_relay`, which can read only the views in that
+schema, not the tables of the app. The role's search path is `relay`, so the
+relay's query names the view without a schema.
+The view exists only on PostgreSQL; with SQLite (local development) the
+migration leaves it out.
 
 ## Getting started
 
@@ -26,13 +57,11 @@ Later steps, in this order:
 It serves plain HTTP; for HTTPS see [Reverse proxy and TLS](#reverse-proxy-and-tls).
 Run all `docker compose` commands in the folder `docker/`.
 
-1. Set four variables in the shell or in a `.env` file next to `compose.yaml`:
+1. Copy [`docker/.env.example`](docker/.env.example) to `.env` and fill in
+   its four variables (or set them in the shell):
 
    ```
-   POSTGRES_PASSWORD=choose-letters-and-digits
-   ENW_SECRET_KEY=<output of: python3 -c "import secrets; print(secrets.token_urlsafe(50))">
-   ENW_ALLOWED_HOSTS=localhost
-   RELAY_DB_PASSWORD=<password of the relay role>
+   cp .env.example .env
    ```
 
 2. Build and start:
@@ -84,29 +113,10 @@ The settings come from environment variables.
 | `ENW_LOG_LEVEL` | `INFO` | Log level. Logs are logfmt lines on stdout; with `ENW_DEBUG` they are plain text. |
 | `WEB_CONCURRENCY` | 1 | Number of gunicorn workers. `compose.yaml` sets 3. |
 | `ENW_CLIENT_PASSWORD_LENGTH` | 32 | Length of the generated client password. At most 72: bcrypt reads no more. |
-| `ENW_CLIENT_PASSWORD_BCRYPT_COST` | 12 | bcrypt cost of the client password hash, 4 to 31. Keep it equal to the cost of the relay's dummy hash. |
+| `ENW_CLIENT_PASSWORD_BCRYPT_COST` | 12 | bcrypt cost of the client password hash, 4 to 31. Keep it equal to the cost of exim-notification-relay's dummy hash. |
 | `ENW_TRUST_PROXY_SSL_HEADER` | off | Trust `X-Forwarded-Proto`; see [Reverse proxy and TLS](#reverse-proxy-and-tls). |
 | `POSTGRES_PASSWORD` | required | Only `compose.yaml`: the password of the database service. The compose file builds `DATABASE_URL` from it, so it must not need URL-encoding. |
 | `RELAY_DB_PASSWORD` | required | Only `compose.yaml`: the password of the relay role, see [Relay role](#relay-role). |
-
-## Relay role
-
-exim-notification-relay reads the enabled clients from the view
-`relay_clients` (columns `username`, `password_hash`, `destination`) in the
-schema `relay`. It logs in as the role `enw_relay`, which can read only the
-views in that schema, not the tables of the app. The role's search path is
-`relay`, so the relay's query names the view without a schema.
-The view exists only on PostgreSQL; with SQLite (local development) the
-migration leaves it out.
-
-In `compose.yaml` the script [`docker/initdb.d/00-relay-role.sql`](docker/initdb.d/00-relay-role.sql)
-creates the role on the first start of the database, that is with an empty
-volume. For an existing database, or in another deployment, run its SQL once
-as the database owner. To change the password later:
-
-```
-docker compose exec db psql -U enw -c "ALTER ROLE enw_relay PASSWORD 'new-password'"
-```
 
 ## Reverse proxy and TLS
 
@@ -139,6 +149,16 @@ docker build --target nginx -t exim-notification-webui-nginx .  # nginx on port 
 - nginx resolves that name once, at start. `compose.yaml` therefore restarts nginx
   whenever the app service is recreated (`depends_on` with `restart: true`).
 - `collectstatic` runs while the nginx image is built, not when a container starts.
+
+## Relay role
+
+exim-notification-relay logs in as the role `enw_relay`, see [Overview](#overview).
+In `compose.yaml` the script [`docker/initdb.d/00-relay-role.sql`](docker/initdb.d/00-relay-role.sql)
+creates the role on the first start of the database. For an existing database, or in another deployment, run its SQL once as the database owner. To change the password later:
+
+```
+docker compose exec db psql -U enw -c "ALTER ROLE enw_relay PASSWORD 'new-password'"
+```
 
 ## Development
 

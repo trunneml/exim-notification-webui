@@ -1,31 +1,6 @@
 # Architecture
 
-Terms: see `docs/glossary.md`. Setup and operation: see `README.md`.
-
-## Bird's-eye view
-
-```mermaid
-flowchart LR
-    staff([Staff]) -->|browser| admin[webui]
-    admin --> public
-    relay[relay] -->|pgsql lookup<br/>role enw_relay| view
-
-    subgraph db[PostgreSQL]
-        public[(schema public<br/>app tables)]
-        view[(schema relay<br/>view relay_clients)]
-        public -.->|view reads| view
-    end
-
-    classDef webuiProject fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-    classDef relayProject fill:#ffedd5,stroke:#ea580c,color:#7c2d12
-    class admin webuiProject
-    class relay relayProject
-```
-
-- 🟦 webui: [exim-notification-webui](https://github.com/trunneml/exim-notification-webui), this repository
-- 🟧 relay: [exim-notification-relay](https://github.com/trunneml/exim-notification-relay)
-
-Staff members manage notify accounts and notify clients in the Django admin. exim-notification-relay checks SMTP logins against the relay view and sends every mail of a notify client to its destination.
+Terms: see `docs/glossary.md`. Overview, setup and operation: see `README.md`.
 
 ## Code map
 
