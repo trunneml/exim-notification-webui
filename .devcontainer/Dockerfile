@@ -4,7 +4,7 @@
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 # Debian's Node is too old for the Mermaid CLI.
-FROM node:24-slim AS node
+FROM node:26-slim AS node
 
 FROM python:3.15-slim
 COPY --from=uv /uv /uvx /bin/
