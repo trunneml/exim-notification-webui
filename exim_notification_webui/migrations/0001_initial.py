@@ -54,7 +54,19 @@ class Migration(migrations.Migration):
                         ],
                     ),
                 ),
-                ("password_hash", models.CharField(editable=False, max_length=60)),
+                (
+                    "password_hash",
+                    models.CharField(
+                        editable=False,
+                        max_length=256,
+                        validators=[
+                            django.core.validators.RegexValidator(
+                                "^(\\$2[aby]\\$(0[4-9]|[12][0-9]|3[01])\\$[./A-Za-z0-9]{53}|\\$5\\$(rounds=[1-9][0-9]{3,8}\\$)?[./A-Za-z0-9]{1,16}\\$[./A-Za-z0-9]{43}|\\$6\\$(rounds=[1-9][0-9]{3,8}\\$)?[./A-Za-z0-9]{1,16}\\$[./A-Za-z0-9]{86})\\Z",
+                                "Only bcrypt, SHA-256 and SHA-512 crypt strings are allowed.",
+                            )
+                        ],
+                    ),
+                ),
                 ("destination", models.EmailField(max_length=254)),
                 ("enabled", models.BooleanField(default=True)),
                 (

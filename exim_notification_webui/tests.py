@@ -51,6 +51,43 @@ class NotifyClientUsernameTests(SimpleTestCase):
             )
 
 
+class NotifyClientPasswordHashTests(SimpleTestCase):
+    def test_accepts_crypt_strings_of_exim(self) -> None:
+        salt, digest_43, digest_86 = "s" * 16, "d" * 43, "d" * 86
+        crypt_strings = [
+            "$2a$12$" + "d" * 53,
+            "$2b$04$" + "d" * 53,
+            "$2y$31$" + "d" * 53,
+            f"$5${salt}${digest_43}",
+            f"$5$rounds=999999999${salt}${digest_43}",
+            f"$6${salt}${digest_86}",
+            f"$6$rounds=999999999${salt}${digest_86}",
+        ]
+        for crypt_string in crypt_strings:
+            with self.subTest(crypt_string):
+                self.clean_password_hash(crypt_string)
+
+    def test_rejects_other_text(self) -> None:
+        other_texts = [
+            "raw-password",
+            "thirteenchars",  # the length of a DES crypt string
+            "$1$saltsalt$" + "d" * 22,
+            "$2b$32$" + "d" * 53,
+            "$2b$12$" + "d" * 52,
+            "$2b$12$" + "d" * 53 + "\n",
+            "$5$salt$" + "d" * 42,
+            "$6$salt$" + "d" * 43,
+        ]
+        for other_text in other_texts:
+            with self.subTest(other_text), self.assertRaises(ValidationError):
+                self.clean_password_hash(other_text)
+
+    def clean_password_hash(self, password_hash: str) -> None:
+        NotifyClient(password_hash=password_hash).clean_fields(
+            exclude=["account", "name", "username", "destination"]
+        )
+
+
 class NotifyClientSaveTests(TestCase):
     def setUp(self) -> None:
         self.account = NotifyAccount.objects.create(name="Home")
