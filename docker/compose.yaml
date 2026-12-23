@@ -12,6 +12,9 @@ services:
     volumes:
       # Postgres 18 images keep the data in /var/lib/postgresql/<major>/docker.
       - postgres-data:/var/lib/postgresql
+      # Runs once, with an empty data volume: creates the relay role enw_relay
+      # (password from RELAY_DB_PASSWORD) and the schema relay. To change the
+      # password later, see "Relay role" in README.md.
       - ./initdb.d/00-relay-role.sql:/docker-entrypoint-initdb.d/00-relay-role.sql:ro
 
   # The service name `app` is the host name in nginx.conf.

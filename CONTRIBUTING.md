@@ -47,9 +47,9 @@ The architecture and its invariants are in `docs/architecture.md`. A change that
 
 ### Vision
 
-The project vision is in `README.md` (it moves to `docs/vision.md` when it grows). Keep it in mind for design decisions. In a tie, choose the option that supports the vision, as long as it adds little complexity. Example: a separate UI is planned, so the architecture must not make that feature hard, even if the MVP has only the Django admin.
+The project vision is in the issues labelled `enhancement`. Keep it in mind for design decisions. In a tie, choose the option that supports the vision, as long as it adds little complexity. Example: a separate UI is planned, so the architecture must not make that feature hard, even if the MVP has only the Django admin.
 
-For each part of a design, ask what it buys today. Keep an extra part only if it already pays off now (for example the read-only relay role: the relay cannot change or read the app's tables, see "Relay role" in `README.md`). A part that serves only a later need is not built; it is named as a later step in an issue, and the design keeps that step easy (for example a service that applies a changed relay role password on every start).
+For each part of a design, ask what it buys today. Keep an extra part only if it already pays off now (for example the read-only relay role: the relay cannot change or read the app's tables, see "Overview" in `README.md`). A part that serves only a later need is not built; it is named as a later step in an issue, and the design keeps that step easy (for example a service that applies a changed relay role password on every start).
 
 ## Documents, comments and docstrings
 

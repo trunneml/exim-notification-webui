@@ -5,7 +5,7 @@
   "workspaceFolder": "/workspaces/exim-notification-webui",
   "remoteUser": "dev",
   "forwardPorts": [8000],
-  "postCreateCommand": "uv sync --locked",
+  "postCreateCommand": "uv sync --locked && npm ci",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -16,7 +16,8 @@
         "charliermarsh.ruff",
         "ms-python.mypy-type-checker",
         "monosans.djlint",
-        "anthropic.claude-code"
+        "anthropic.claude-code",
+        "bierner.markdown-mermaid"
       ]
     }
   }
