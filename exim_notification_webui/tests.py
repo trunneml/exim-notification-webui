@@ -1,8 +1,13 @@
+import io
+import tempfile
+import uuid
+from pathlib import Path
 from unittest import skipUnless
 
 import bcrypt
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.management import CommandError, call_command
 from django.db import connection
 from django.http.response import HttpResponseBase
 from django.test import SimpleTestCase, TestCase
@@ -221,6 +226,109 @@ class NotifyClientAdminTests(TestCase):
             "admin:exim_notification_webui_notifyclient_change",
             args=[notify_client.pk],
         )
+
+
+class ImportRelayClientsTests(TestCase):
+    PASSWORD_HASH = "$2y$12$" + "d" * 53
+
+    def setUp(self) -> None:
+        self.account = NotifyAccount.objects.create(name="Home")
+
+    def test_imports_notify_client(self) -> None:
+        output = self.import_lines(f"printer:{self.PASSWORD_HASH}:me@example.org")
+
+        notify_client = NotifyClient.objects.get()
+        self.assertEqual(notify_client.account, self.account)
+        self.assertEqual(notify_client.name, "printer")
+        self.assertEqual(notify_client.username, "printer")
+        self.assertEqual(notify_client.password_hash, self.PASSWORD_HASH)
+        self.assertEqual(notify_client.destination, "me@example.org")
+        self.assertTrue(notify_client.enabled)
+        self.assertEqual(output, "Notify clients imported into Home: 1\n")
+
+    def test_reads_a_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            clients_file = Path(folder, "clients")
+            clients_file.write_text(f"printer:{self.PASSWORD_HASH}:me@example.org\n")
+
+            self.call(str(clients_file))
+
+        self.assertTrue(NotifyClient.objects.filter(username="printer").exists())
+
+    def test_skips_comments_and_blank_lines(self) -> None:
+        self.import_lines(
+            "# printers", "", f"printer:{self.PASSWORD_HASH}:me@example.org", "  "
+        )
+
+        self.assertEqual(NotifyClient.objects.count(), 1)
+
+    def test_converts_username_to_lower_case(self) -> None:
+        self.import_lines(f"Printer:{self.PASSWORD_HASH}:me@example.org")
+
+        self.assertEqual(NotifyClient.objects.get().username, "printer")
+
+    def test_reports_every_bad_line_and_saves_nothing(self) -> None:
+        with self.assertRaises(CommandError) as caught:
+            self.import_lines(
+                f"good:{self.PASSWORD_HASH}:me@example.org",
+                f"no-destination:{self.PASSWORD_HASH}",
+                f"bad-destination:{self.PASSWORD_HASH}:admin",
+                f"{'x' * 33}:{self.PASSWORD_HASH}:me@example.org",
+                "raw:s3cret:me@example.org",
+                f"GOOD:{self.PASSWORD_HASH}:me@example.org",
+            )
+
+        message = str(caught.exception)
+        self.assertNotIn("line 1:", message)
+        self.assertIn("line 2: format:", message)
+        self.assertIn("line 3: destination:", message)
+        self.assertIn("line 4: username:", message)
+        self.assertIn("line 5: password_hash:", message)
+        self.assertIn("line 6: username:", message)
+        self.assertNotIn("s3cret", message)
+        self.assertFalse(NotifyClient.objects.exists())
+
+    def test_rejects_existing_username(self) -> None:
+        line = f"printer:{self.PASSWORD_HASH}:me@example.org"
+        self.import_lines(line)
+
+        with self.assertRaisesMessage(CommandError, "line 1: username:"):
+            self.import_lines(line)
+
+    def test_rejects_unknown_account(self) -> None:
+        with self.assertRaisesMessage(CommandError, "No notify account"):
+            self.call("-", account=uuid.uuid4())
+
+    def test_rejects_missing_file(self) -> None:
+        with self.assertRaisesMessage(CommandError, "Cannot read"):
+            self.call("/nonexistent/clients")
+
+    def test_rejects_terminal_as_stdin(self) -> None:
+        class Terminal(io.StringIO):
+            def isatty(self) -> bool:
+                return True
+
+        with self.assertRaisesMessage(CommandError, "< clients"):
+            self.call("-", stdin=Terminal())
+
+    def import_lines(self, *lines: str) -> str:
+        return self.call("-", stdin=io.StringIO("\n".join(lines)))
+
+    def call(
+        self,
+        clients_file: str,
+        account: uuid.UUID | None = None,
+        stdin: io.StringIO | None = None,
+    ) -> str:
+        stdout = io.StringIO()
+        call_command(
+            "import_relay_clients",
+            clients_file,
+            account=account or self.account.pk,
+            stdin=stdin or io.StringIO(),
+            stdout=stdout,
+        )
+        return stdout.getvalue()
 
 
 @skipUnless(connection.vendor == "postgresql", "the relay view is PostgreSQL only")
