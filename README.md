@@ -50,6 +50,27 @@ Run all `docker compose` commands in the folder `docker/`.
 
 4. Open <http://localhost:8080/admin/>.
 
+## Import from a relay clients file
+
+The clients of an existing exim-notification-relay keep their usernames and
+passwords. Create a notify account in the admin, open it, and copy its UUID from
+the URL (`/admin/exim_notification_webui/notifyaccount/<uuid>/change/`). Then run
+in the folder `docker/`:
+
+```
+docker compose exec -T app python manage.py import_relay_clients - --account <uuid> < clients
+```
+
+Without Docker, give the path of the file instead of `-`.
+
+- Every line `username:password-hash:destination` becomes an enabled notify
+  client; blank lines and lines that start with `#` are skipped.
+- Usernames are converted to lower case. They have at most 32 characters: letters,
+  digits and `. _ @ -`.
+- The password hash is a bcrypt, SHA-256 or SHA-512 crypt string.
+- If a line is not valid or its username exists already, nothing is imported and
+  the command lists every such line.
+
 ## Configuration
 
 The settings come from environment variables.
