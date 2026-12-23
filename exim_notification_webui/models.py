@@ -14,6 +14,15 @@ validate_username = RegexValidator(
     "Only lower-case letters, digits and . _ @ - are allowed.",
 )
 
+# The crypt strings that exim's crypteq reads: bcrypt, SHA-256 and SHA-512. DES is
+# left out: a raw password of 13 letters looks the same and would be stored.
+validate_password_hash = RegexValidator(
+    r"^(\$2[aby]\$(0[4-9]|[12][0-9]|3[01])\$[./A-Za-z0-9]{53}"
+    r"|\$5\$(rounds=[1-9][0-9]{3,8}\$)?[./A-Za-z0-9]{1,16}\$[./A-Za-z0-9]{43}"
+    r"|\$6\$(rounds=[1-9][0-9]{3,8}\$)?[./A-Za-z0-9]{1,16}\$[./A-Za-z0-9]{86})\Z",
+    "Only bcrypt, SHA-256 and SHA-512 crypt strings are allowed.",
+)
+
 
 class NotifyAccount(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -38,7 +47,11 @@ class NotifyClient(models.Model):
     username = models.CharField(
         max_length=32, unique=True, validators=[validate_username]
     )
-    password_hash = models.CharField(max_length=60, editable=False)
+    # Longer than every allowed crypt string: a longer column later would need a
+    # new relay view, because PostgreSQL refuses to alter a column a view uses.
+    password_hash = models.CharField(
+        max_length=256, editable=False, validators=[validate_password_hash]
+    )
     destination = models.EmailField()
     enabled = models.BooleanField(default=True)
 

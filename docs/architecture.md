@@ -43,7 +43,7 @@ The project only connects the app to its environment: it maps `ENW_*` variables 
 
 ### The raw client password is never stored
 
-`NotifyClient.password` is a plain attribute, not a field. `NotifyClient.save()` replaces it by its bcrypt hash in `NotifyClient.password_hash` and clears it. The hash is the plain crypt string (`$2b$…`) that exim's `crypteq` reads.
+`NotifyClient.password` is a plain attribute, not a field. `NotifyClient.save()` replaces it by its bcrypt hash in `NotifyClient.password_hash` and clears it. The hash is the plain crypt string (`$2b$…`) that exim's `crypteq` reads. The field accepts only bcrypt, SHA-256 and SHA-512 crypt strings, so a raw password is rejected there, too.
 
 ### Primary keys are random UUIDs, not logins
 
