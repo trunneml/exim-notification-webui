@@ -30,7 +30,8 @@ The relay converts every login to lower case before the lookup, so a stored uppe
 
 ### The relay view is the contract with the relay
 
-- The relay reads only `relay_clients` (`username`, `password_hash`, `destination` of enabled notify clients), without a schema; the relay role's search path is `relay`. The app's tables and columns can change; only the view definition follows.
+- The relay reads only `relay_clients` (`username`, `password_hash`, `destination`, `trusted_recipients` of enabled notify clients), without a schema; the relay role's search path is `relay`. The app's tables and columns can change; only the view definition follows.
+- `trusted_recipients` is always NULL (none). The relay requires the column: without it, every login fails.
 - The view lives in its own schema `relay`, because rights follow the schema: default privileges make every view the app creates there readable for the relay role, and nothing in `public`. A grant per view would tie the app to a role name.
 - The view runs with its owner's rights (`security_invoker` off). That is why `SELECT` on the view is enough and the relay role has no right on any table.
 
