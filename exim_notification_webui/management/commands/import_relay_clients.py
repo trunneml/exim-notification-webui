@@ -15,20 +15,26 @@ class RelayClient(NamedTuple):
     username: str
     password_hash: str
     destination: str
+    trusted_recipients: str
 
     @classmethod
     def parse(cls, line: str) -> Self:
         """Read one line of a relay clients file."""
         try:
-            username, password_hash, destination = line.split(":")
+            username, password_hash, destination, *optional = line.split(":")
+            [trusted_recipients] = optional or [""]
         except ValueError:
             raise ValidationError(
-                {"format": "Expected username:password-hash:destination."}
+                {
+                    "format": "Expected "
+                    "username:password-hash:destination[:trusted-recipients]."
+                }
             ) from None
         return cls(
             username=username.strip().lower(),
             password_hash=password_hash.strip(),
             destination=destination.strip(),
+            trusted_recipients=trusted_recipients.strip(),
         )
 
 
@@ -106,3 +112,8 @@ class Command(BaseCommand):
         # Saved line by line, so full_clean() finds a username that is twice in
         # the file.
         notify_client.save()
+        if relay_client.trusted_recipients:
+            self.stderr.write(
+                f"{notify_client}: trusted recipients are not imported",
+                self.style.WARNING,
+            )

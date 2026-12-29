@@ -11,5 +11,5 @@
 | Enabled | `NotifyClient.enabled` | Only an enabled notify client can log in on the relay. |
 | Relay view | `relay.relay_clients` | The database view exim-notification-relay reads the enabled notify clients from. |
 | Relay role | `enw_relay` | The PostgreSQL role of the relay; it can read only the relay view. |
-| Relay clients file | `import_relay_clients` | The file in which exim-notification-relay keeps its clients without a database, one line `username:password-hash:destination` per client. |
+| Relay clients file | `import_relay_clients` | The file in which exim-notification-relay keeps its clients without a database, one line `username:password-hash:destination[:trusted-recipients]` per client. |
 | Relay client | `RelayClient` | One line of a relay clients file; the import makes a notify client from it. |

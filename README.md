@@ -93,8 +93,10 @@ docker compose exec -T app python manage.py import_relay_clients - --account <uu
 
 Without Docker, give the path of the file instead of `-`.
 
-- Every line `username:password-hash:destination` becomes an enabled notify
-  client; blank lines and lines that start with `#` are skipped.
+- Every line `username:password-hash:destination[:trusted-recipients]` becomes an
+  enabled notify client; blank lines and lines that start with `#` are skipped.
+- Trusted recipients are not imported: the command names every client that has
+  some, and all mails of these clients go to the destination.
 - Usernames are converted to lower case. They have at most 32 characters: letters,
   digits and `. _ @ -`.
 - The password hash is a bcrypt, SHA-256 or SHA-512 crypt string.

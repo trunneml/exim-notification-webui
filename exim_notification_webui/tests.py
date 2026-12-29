@@ -233,6 +233,7 @@ class ImportRelayClientsTests(TestCase):
 
     def setUp(self) -> None:
         self.account = NotifyAccount.objects.create(name="Home")
+        self.stderr = io.StringIO()
 
     def test_imports_notify_client(self) -> None:
         output = self.import_lines(f"printer:{self.PASSWORD_HASH}:me@example.org")
@@ -267,6 +268,19 @@ class ImportRelayClientsTests(TestCase):
 
         self.assertEqual(NotifyClient.objects.get().username, "printer")
 
+    def test_warns_about_trusted_recipients(self) -> None:
+        self.import_lines(
+            f"webapp:{self.PASSWORD_HASH}:me@example.org:friend@example.com,*.example.org",
+            f"printer:{self.PASSWORD_HASH}:me@example.org:",
+        )
+
+        notify_client = NotifyClient.objects.get(username="webapp")
+        self.assertEqual(notify_client.destination, "me@example.org")
+        self.assertTrue(NotifyClient.objects.filter(username="printer").exists())
+        self.assertEqual(
+            self.stderr.getvalue(), "webapp: trusted recipients are not imported\n"
+        )
+
     def test_reports_every_bad_line_and_saves_nothing(self) -> None:
         with self.assertRaises(CommandError) as caught:
             self.import_lines(
@@ -276,6 +290,7 @@ class ImportRelayClientsTests(TestCase):
                 f"{'x' * 33}:{self.PASSWORD_HASH}:me@example.org",
                 "raw:s3cret:me@example.org",
                 f"GOOD:{self.PASSWORD_HASH}:me@example.org",
+                f"five-fields:{self.PASSWORD_HASH}:me@example.org:example.org:x",
             )
 
         message = str(caught.exception)
@@ -285,6 +300,7 @@ class ImportRelayClientsTests(TestCase):
         self.assertIn("line 4: username:", message)
         self.assertIn("line 5: password_hash:", message)
         self.assertIn("line 6: username:", message)
+        self.assertIn("line 7: format:", message)
         self.assertNotIn("s3cret", message)
         self.assertFalse(NotifyClient.objects.exists())
 
@@ -327,6 +343,7 @@ class ImportRelayClientsTests(TestCase):
             account=account or self.account.pk,
             stdin=stdin or io.StringIO(),
             stdout=stdout,
+            stderr=self.stderr,
         )
         return stdout.getvalue()
 
