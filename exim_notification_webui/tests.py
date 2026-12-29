@@ -350,3 +350,15 @@ class RelayViewTests(TestCase):
             rows = cursor.fetchall()
 
         self.assertEqual(rows, [("on", "on@example.org")])
+
+    def test_lists_no_trusted_recipients(self) -> None:
+        account = NotifyAccount.objects.create(name="Home")
+        NotifyClient.objects.create(
+            account=account, username="on", destination="on@example.org"
+        )
+
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT trusted_recipients FROM relay.relay_clients")
+            rows = cursor.fetchall()
+
+        self.assertEqual(rows, [(None,)])

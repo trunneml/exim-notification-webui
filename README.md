@@ -44,7 +44,8 @@ flowchart TB
 - 🟧 relay: [exim-notification-relay](https://github.com/trunneml/exim-notification-relay)
 
 The relay reads the enabled notify clients from the view `relay_clients`
-(columns `username`, `password_hash`, `destination`) in the schema `relay`.
+(columns `username`, `password_hash`, `destination`, `trusted_recipients`) in the
+schema `relay`. `trusted_recipients` is always NULL: no client has any.
 It logs in as the role `enw_relay`, which can read only the views in that
 schema, not the tables of the app. The role's search path is `relay`, so the
 relay's query names the view without a schema.
