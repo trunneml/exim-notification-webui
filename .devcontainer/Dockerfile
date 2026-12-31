@@ -14,7 +14,7 @@ ENV UV_PYTHON_DOWNLOADS=never
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
        git postgresql-client gh openssh-client chromium \
-       curl fd-find file jq less patch sqlite3 tree unzip xz-utils \
+       curl fd-find file jq less patch sqlite3 tmux tree unzip xz-utils \
     && rm -rf /var/lib/apt/lists/*
 # Debian names the command fdfind, because another package has an fd.
 RUN ln -s /usr/bin/fdfind /usr/local/bin/fd
@@ -27,6 +27,29 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 RUN echo 'export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --no-sandbox"' > /etc/chromium.d/no-sandbox
 ENV PUPPETEER_SKIP_DOWNLOAD=1 \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+# VS Code CLI, to open this container in a browser (code-tunnel tunnel). Not
+# named code: in VS Code terminals that is the helper of the VS Code Server.
+RUN case "$(dpkg --print-architecture)" in \
+      amd64) arch=x64 ;; \
+      arm64) arch=arm64 ;; \
+      *) echo "no VS Code CLI for this architecture" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL "https://code.visualstudio.com/sha/download?build=stable&os=cli-alpine-$arch" -o /tmp/cli.tar.gz \
+    && tar -xzf /tmp/cli.tar.gz -C /tmp code \
+    && install -m 755 /tmp/code /usr/local/bin/code-tunnel \
+    && rm /tmp/cli.tar.gz /tmp/code
+# Runs the Claude Code that the VS Code extension brings along, so the terminal
+# and the panel use the same version. Inline, because the root .dockerignore
+# excludes this folder.
+COPY --chmod=755 <<'EOF' /usr/local/bin/claude
+#!/bin/sh
+bin=$(ls -d "$HOME"/.vscode-server/extensions/anthropic.claude-code-*/resources/native-binary/claude 2>/dev/null | sort -V | tail -n 1)
+if [ -z "$bin" ]; then
+  echo "claude: VS Code extension anthropic.claude-code not found" >&2
+  exit 1
+fi
+exec "$bin" "$@"
+EOF
 RUN useradd --uid 1000 --create-home --shell /bin/bash dev
 WORKDIR /workspaces/exim-notification-webui
 RUN chown dev .
